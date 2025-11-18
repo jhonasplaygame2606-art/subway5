@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Subway Surf - 3D Fake</title>
+    <style>
+        body {
+            margin: 0;
+            background: #111;
+            color: white;
+            text-align: center;
+            font-family: Arial;
+        }
+
+        #gameCanvas {
+            background: linear-gradient(#4a4a4a, #1e1e1e);
+            width: 100%;
+            max-width: 800px;
+            height: 400px;
+            border: 3px solid white;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+
+<h1>Subway Surf - 3D Perspectiva</h1>
+
+<canvas id="gameCanvas" width="800" height="400"></canvas>
+
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+// Posições das pistas (3D fake)
+const lanes = [-80, 0, 80]; // esquerda, meio, direita
+
+// Jogador
+let player = {
+    x: 0,
+    y: 0,
+    lane: 1,
+    size: 35,
+    jump: 0,
+    jumping: false
+};
+
+// Obstáculos
+let obstacles = [];
+let speed = 0.08;
+
+// Criar obstáculo
+function spawnObstacle() {
+    const lane = Math.floor(Math.random() * 3);
+    obstacles.push({
+        lane: lane,
+        z: 1,          // começa lá no fundo (1 = longe)
+        size: 40
+    });
+}
+
+setInterval(spawnObstacle, 1500);
+
+// Movimentar
+document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowLeft" && player.lane > 0) player.lane--;
+    if (e.key === "ArrowRight" && player.lane < 2) player.lane++;
+    
+    if (e.key === " " && !player.jumping) {
+        player.jumping = true;
+        player.jump = 0.25;
+    }
+});
+
+// Loop principal
+function gameLoop() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    drawGround();
+    drawPlayer();
+    drawObstacles();
+    updateObstacles();
+
+    requestAnimationFrame(gameLoop);
+}
+
+// Desenhar chão com perspectiva
+function drawGround() {
+    for (let i = 0; i < 40; i++) {
+        const y = 400 - i * 10;
+
+        ctx.fillStyle = (i % 2 === 0) ? "#3a3a3a" : "#2a2a2a";
+        ctx.fillRect(0, y, 800, 10);
+    }
+}
+
+// Desenhar jogador (perspectiva)
+function drawPlayer() {
+    const px = 400 + lanes[player.lane];
+    const py = 300 - player.jump * 100;
+
+    ctx.fillStyle = "yellow";
+    ctx.fillRect(px - player.size/2, py - player.size, player.size, player.size);
+
+    if (player.jumping) {
+        player.jump -= 0.01;
+        if (player.jump <= 0) {
+            player.jumping = false;
+            player.jump = 0;
+        }
+    }
+}
+
+// Obstáculos em perspectiva
+function drawObstacles() {
+    obstacles.forEach(o => {
+        const scale = 1 / o.z;
+        const x = 400 + lanes[o.lane] * scale;
+        const y = 400 - (400 * scale);
+
+        ctx.fillStyle = "red";
+        ctx.fillRect(x - 20 * scale, y - 20 * scale, 40 * scale, 40 * scale);
+    });
+}
+
+// Atualizar
+function updateObstacles() {
+    obstacles.forEach(o => o.z -= speed);
+    obstacles = obstacles.filter(o => o.z > 0.1);
+}
+
+gameLoop();
+</script>
+
+</body>
+</html>
